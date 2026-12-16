@@ -74,7 +74,7 @@ erDiagram
     }
 
     REPORTS {
-        bigint id PK
+        int id PK
         int user_id FK
         int category_id FK
         int agency_id FK
@@ -103,17 +103,17 @@ erDiagram
 
     REPORT_ATTACHMENTS {
         int id PK
-        bigint report_id FK
+        int report_id FK
         varchar file_name
         varchar file_type
-        bigint file_size
+        int file_size
         text file_data
         timestamp uploaded_at
     }
 
     REPORT_ASSIGNMENTS {
         int id PK
-        bigint report_id FK
+        int report_id FK
         int officer_id FK
         timestamp assigned_at
         timestamp ended_at
@@ -122,7 +122,7 @@ erDiagram
 
     ACTIVITY_HISTORY {
         int id PK
-        bigint report_id FK
+        int report_id FK
         varchar actor_type
         int actor_id
         varchar status
@@ -132,7 +132,7 @@ erDiagram
 
     REPORT_ESCALATIONS {
         int id PK
-        bigint report_id FK
+        int report_id FK
         varchar actor_type
         int actor_id
         varchar reason
@@ -145,7 +145,7 @@ erDiagram
         int id PK
         varchar recipient_type
         int recipient_id
-        bigint report_id FK
+        int report_id FK
         varchar type
         boolean is_read
         timestamp created_at
@@ -153,14 +153,14 @@ erDiagram
 
     REPORT_UPVOTES {
         int id PK
-        bigint report_id FK
+        int report_id FK
         int user_id FK
         timestamp created_at
     }
 
     REPORT_COMMENTS {
         int id PK
-        bigint report_id FK
+        int report_id FK
         varchar author_type
         int author_id
         text comment
@@ -265,7 +265,7 @@ Table agency_categories {
 }
 
 Table reports {
-  id bigint [pk, increment]
+  id int [pk, increment]
   user_id int [not null]
   category_id int [not null]
   agency_id int
@@ -294,17 +294,17 @@ Table reports {
 
 Table report_attachments {
   id int [pk, increment]
-  report_id bigint [not null]
+  report_id int [not null]
   file_name varchar(255) [not null]
   file_type varchar(100) [not null]
-  file_size bigint [not null]
+  file_size int [not null]
   file_data text [not null]
   uploaded_at timestamp
 }
 
 Table report_assignments {
   id int [pk, increment]
-  report_id bigint [not null]
+  report_id int [not null]
   officer_id int [not null]
   assigned_at timestamp
   ended_at timestamp
@@ -313,7 +313,7 @@ Table report_assignments {
 
 Table activity_history {
   id int [pk, increment]
-  report_id bigint [not null]
+  report_id int [not null]
   actor_type varchar(50) [not null]
   actor_id int
   status varchar(50)
@@ -323,7 +323,7 @@ Table activity_history {
 
 Table report_escalations {
   id int [pk, increment]
-  report_id bigint [not null]
+  report_id int [not null]
   actor_type varchar(50) [not null]
   actor_id int
   reason varchar(255) [not null]
@@ -336,7 +336,7 @@ Table notifications {
   id int [pk, increment]
   recipient_type varchar(50) [not null]
   recipient_id int [not null]
-  report_id bigint
+  report_id int
   type varchar(100) [not null]
   is_read boolean [not null, default: false]
   created_at timestamp
@@ -344,7 +344,7 @@ Table notifications {
 
 Table report_upvotes {
   id int [pk, increment]
-  report_id bigint [not null]
+  report_id int [not null]
   user_id int [not null]
   created_at timestamp
 
@@ -355,7 +355,7 @@ Table report_upvotes {
 
 Table report_comments {
   id int [pk, increment]
-  report_id bigint [not null]
+  report_id int [not null]
   author_type varchar(50) [not null]
   author_id int
   comment text [not null]

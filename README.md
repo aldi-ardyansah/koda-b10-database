@@ -9,10 +9,11 @@ erDiagram
     USERS {
         int id PK
         varchar name
-        varchar email UK
+        varchar email
         varchar password_hash
         varchar phone
-        varchar profile_picture
+        varchar nik
+        varchar profile_image
         timestamp created_at
         timestamp updated_at
     }
@@ -21,10 +22,10 @@ erDiagram
         int id PK
         int agency_id FK
         varchar name
-        varchar email UK
+        varchar email
         varchar password_hash
-        varchar phone
-        boolean is_active
+        varchar badge_id
+        boolean status
         timestamp created_at
         timestamp updated_at
     }
@@ -32,7 +33,7 @@ erDiagram
     ADMINS {
         int id PK
         varchar name
-        varchar email UK
+        varchar email
         varchar password_hash
         timestamp created_at
         timestamp updated_at
@@ -67,26 +68,38 @@ erDiagram
         int id PK
         int user_id FK
         int category_id FK
-        int agency_id FK "Nullable"
+        int agency_id FK
+        int officer_id FK
+        varchar reference
         varchar title
         text description
+        varchar district
+        varchar place
         text address
-        decimal latitude
-        decimal longitude
-        varchar tracking_code UK
+        varchar coordinates
+        boolean anonymous
+        varchar reporter_name
+        varchar reporter_email
+        varchar reporter_phone
+        boolean notification_email
+        boolean notification_sms
+        boolean declaration
         varchar status
+        varchar priority
+        int sla_hours
+        timestamp due_at
+        text rejection_reason
         timestamp created_at
         timestamp updated_at
-        timestamp deleted_at
     }
 
     REPORT_ATTACHMENTS {
         int id PK
         int report_id FK
         varchar file_name
-        varchar file_path
         varchar file_type
-        bigint file_size
+        int file_size
+        text file_data
         timestamp uploaded_at
     }
 
@@ -94,8 +107,6 @@ erDiagram
         int id PK
         int report_id FK
         int officer_id FK
-        varchar assigned_by_type
-        int assigned_by_id
         timestamp assigned_at
         timestamp ended_at
         text notes
@@ -106,10 +117,8 @@ erDiagram
         int report_id FK
         varchar actor_type
         int actor_id
-        varchar activity_type
-        text old_value
-        text new_value
-        text description
+        varchar status
+        text note
         timestamp created_at
     }
 
@@ -118,7 +127,7 @@ erDiagram
         int report_id FK
         varchar actor_type
         int actor_id
-        text reason
+        varchar reason
         text description
         varchar status
         timestamp created_at
@@ -128,10 +137,8 @@ erDiagram
         int id PK
         varchar recipient_type
         int recipient_id
-        int report_id FK "Nullable"
+        int report_id FK
         varchar type
-        varchar title
-        text message
         boolean is_read
         timestamp created_at
     }
@@ -153,26 +160,24 @@ erDiagram
     }
 
     USERS ||--o{ REPORTS : creates
-    USERS ||--o{ REPORT_VOTES : gives
+    USERS ||--o{ REPORT_VOTES : casts
     USERS ||--o{ NOTIFICATIONS : receives
 
-    OFFICERS }o--|| AGENCIES : belongs_to
-    OFFICERS ||--o{ REPORT_ASSIGNMENTS : receives
-    OFFICERS ||--o{ NOTIFICATIONS : receives
-
-    ADMINS ||--o{ NOTIFICATIONS : receives
-
+    AGENCIES ||--o{ OFFICERS : employs
     AGENCIES ||--o{ REPORTS : handles
-    AGENCIES ||--o{ AGENCY_CATEGORIES : has
+    AGENCIES ||--o{ AGENCY_CATEGORIES : supports
 
-    CATEGORIES ||--o{ REPORTS : categorizes
+    CATEGORIES ||--o{ REPORTS : classifies
     CATEGORIES ||--o{ AGENCY_CATEGORIES : assigned_to
+
+    OFFICERS ||--o{ REPORTS : handles
+    OFFICERS ||--o{ REPORT_ASSIGNMENTS : receives
 
     REPORTS ||--o{ REPORT_ATTACHMENTS : contains
     REPORTS ||--o{ REPORT_ASSIGNMENTS : has
     REPORTS ||--o{ ACTIVITY_HISTORY : records
     REPORTS ||--o{ REPORT_ESCALATIONS : has
-    REPORTS ||--o{ NOTIFICATIONS : relates_to
+    REPORTS ||--o{ NOTIFICATIONS : generates
     REPORTS ||--o{ REPORT_VOTES : receives
     REPORTS ||--o{ REPORT_COMMENTS : contains
 ```
@@ -185,7 +190,8 @@ Table users {
   email varchar(255) [not null, unique]
   password_hash varchar(255) [not null]
   phone varchar(20)
-  profile_picture varchar(255)
+  nik varchar(16) [not null]
+  profile_image text
   created_at timestamp
   updated_at timestamp
 }
@@ -196,8 +202,8 @@ Table officers {
   name varchar(255) [not null]
   email varchar(255) [not null, unique]
   password_hash varchar(255) [not null]
-  phone varchar(20)
-  is_active boolean [not null, default: true]
+  badge_id varchar(100)
+  status varchar(20) [not null]
   created_at timestamp
   updated_at timestamp
 }
@@ -241,38 +247,48 @@ Table agency_categories {
 }
 
 Table reports {
-  id int [pk, increment]
+  id bigint [pk, increment]
   user_id int [not null]
   category_id int [not null]
   agency_id int
+  reference varchar(50) [not null, unique]
   title varchar(255) [not null]
   description text [not null]
-  address text
-  latitude decimal(10,8)
-  longitude decimal(11,8)
-  tracking_code varchar(100) [not null, unique]
+  district varchar(255)
+  place varchar(255)
+  address text [not null]
+  coordinates varchar(100)
+  anonymous boolean [default: false]
+  reporter_name varchar(255)
+  reporter_email varchar(255)
+  reporter_phone varchar(20)
+  notification_email boolean [default: false]
+  notification_sms boolean [default: false]
+  declaration boolean [not null]
   status varchar(50) [not null]
+  priority varchar(30)
+  officer_id int
+  sla_hours int
+  due_at timestamp
+  rejection_reason text
   created_at timestamp
   updated_at timestamp
-  deleted_at timestamp
 }
 
 Table report_attachments {
   id int [pk, increment]
-  report_id int [not null]
+  report_id bigint [not null]
   file_name varchar(255) [not null]
-  file_path varchar(500) [not null]
   file_type varchar(100)
   file_size bigint
+  file_data text
   uploaded_at timestamp
 }
 
 Table report_assignments {
   id int [pk, increment]
-  report_id int [not null]
+  report_id bigint [not null]
   officer_id int [not null]
-  assigned_by_type varchar(50) [not null]
-  assigned_by_id int
   assigned_at timestamp
   ended_at timestamp
   notes text
@@ -280,42 +296,38 @@ Table report_assignments {
 
 Table activity_history {
   id int [pk, increment]
-  report_id int [not null]
-  actor_type varchar(50) [not null]
-  actor_id int [not null]
-  activity_type varchar(100) [not null]
-  old_value text
-  new_value text
-  description text
+  report_id bigint [not null]
+  actor_type varchar(20)
+  actor_id int
+  status varchar(50)
+  note text
   created_at timestamp
 }
 
 Table report_escalations {
   id int [pk, increment]
-  report_id int [not null]
-  actor_type varchar(50) [not null]
-  actor_id int [not null]
-  reason text [not null]
+  report_id bigint [not null]
+  actor_type varchar(20)
+  actor_id int
+  reason text
   description text
-  status varchar(50) [not null]
+  status varchar(50)
   created_at timestamp
 }
 
 Table notifications {
   id int [pk, increment]
-  recipient_type varchar(50) [not null]
+  recipient_type varchar(20) [not null]
   recipient_id int [not null]
-  report_id int
-  type varchar(100) [not null]
-  title varchar(255) [not null]
-  message text [not null]
-  is_read boolean [not null, default: false]
+  report_id bigint
+  type varchar(50)
+  is_read boolean [default: false]
   created_at timestamp
 }
 
 Table report_votes {
   id int [pk, increment]
-  report_id int [not null]
+  report_id bigint [not null]
   user_id int [not null]
   created_at timestamp
 
@@ -326,8 +338,8 @@ Table report_votes {
 
 Table report_comments {
   id int [pk, increment]
-  report_id int [not null]
-  author_type varchar(50) [not null]
+  report_id bigint [not null]
+  author_type varchar(20) [not null]
   author_id int [not null]
   comment text [not null]
   created_at timestamp
@@ -341,6 +353,7 @@ Ref: agency_categories.category_id > categories.id
 Ref: reports.user_id > users.id
 Ref: reports.category_id > categories.id
 Ref: reports.agency_id > agencies.id
+Ref: reports.officer_id > officers.id
 
 Ref: report_attachments.report_id > reports.id
 

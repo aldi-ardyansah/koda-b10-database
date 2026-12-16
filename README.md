@@ -5,11 +5,19 @@ Database project untuk aplikasi WargaReport menggunakan PostgreSQL.
 ## ERD Mermaid
 ```mermaid
 erDiagram
+    CREDENTIALS {
+        int id PK
+        varchar email UK
+        text password
+        enum role
+        timestamp created_at
+        timestamp updated_at
+    }
+
     USERS {
         int id PK
+        int credential_id FK, UK
         varchar name
-        varchar email UK
-        text password_hash
         varchar phone
         varchar nik
         text profile_image
@@ -29,11 +37,11 @@ erDiagram
 
     OFFICERS {
         int id PK
+        int credential_id FK, UK
         int agency_id FK
         varchar name
-        varchar email UK
-        text password_hash
-        varchar badge_id UK
+        varchar badge_number UK
+        enum division
         boolean status
         timestamp created_at
         timestamp updated_at
@@ -41,9 +49,8 @@ erDiagram
 
     ADMINS {
         int id PK
+        int credential_id FK, UK
         varchar name
-        varchar email UK
-        text password_hash
         timestamp created_at
         timestamp updated_at
     }
@@ -61,16 +68,11 @@ erDiagram
 
     CATEGORIES {
         int id PK
+        int agency_id FK
         varchar name
         text description
         timestamp created_at
         timestamp updated_at
-    }
-
-    AGENCY_CATEGORIES {
-        int id PK
-        int agency_id FK
-        int category_id FK
     }
 
     REPORTS {
@@ -85,14 +87,11 @@ erDiagram
         varchar district
         varchar place
         text address
-        varchar coordinates
+        point coordinates
         boolean anonymous
-        varchar reporter_name
-        varchar reporter_email
-        varchar reporter_phone
         boolean notification_email
         boolean notification_sms
-        varchar status
+        enum status
         varchar priority
         int sla_hours
         timestamp due_at
@@ -111,40 +110,19 @@ erDiagram
         timestamp uploaded_at
     }
 
-    REPORT_ASSIGNMENTS {
-        int id PK
-        int report_id FK
-        int officer_id FK
-        timestamp assigned_at
-        timestamp ended_at
-        text notes
-    }
-
     ACTIVITY_HISTORY {
         int id PK
         int report_id FK
-        varchar actor_type
-        int actor_id
-        varchar status
+        int actor_id FK
+        enum status_before
+        enum status_after
         text note
-        timestamp created_at
-    }
-
-    REPORT_ESCALATIONS {
-        int id PK
-        int report_id FK
-        varchar actor_type
-        int actor_id
-        varchar reason
-        text description
-        varchar status
         timestamp created_at
     }
 
     NOTIFICATIONS {
         int id PK
-        varchar recipient_type
-        int recipient_id
+        int recipient_id FK
         int report_id FK
         varchar type
         boolean is_read
@@ -161,42 +139,73 @@ erDiagram
     REPORT_COMMENTS {
         int id PK
         int report_id FK
-        varchar author_type
-        int author_id
+        int author_id FK
         text comment
         timestamp created_at
     }
+
+    CREDENTIALS ||--o| USERS : authenticates
+    CREDENTIALS ||--o| OFFICERS : authenticates
+    CREDENTIALS ||--o| ADMINS : authenticates
 
     USERS ||--o| USER_SETTINGS : configures
     USERS ||--o{ REPORTS : submits
     USERS ||--o{ REPORT_UPVOTES : gives
 
     AGENCIES ||--o{ OFFICERS : employs
+    AGENCIES ||--o{ CATEGORIES : manages
     AGENCIES ||--o{ REPORTS : handles
-    AGENCIES ||--o{ AGENCY_CATEGORIES : manages
 
     CATEGORIES ||--o{ REPORTS : classifies
-    CATEGORIES ||--o{ AGENCY_CATEGORIES : assigned_to
-
     OFFICERS ||--o{ REPORTS : handles
-    OFFICERS ||--o{ REPORT_ASSIGNMENTS : receives
 
     REPORTS ||--o{ REPORT_ATTACHMENTS : contains
-    REPORTS ||--o{ REPORT_ASSIGNMENTS : has
     REPORTS ||--o{ ACTIVITY_HISTORY : records
-    REPORTS ||--o{ REPORT_ESCALATIONS : has
     REPORTS ||--o{ NOTIFICATIONS : generates
     REPORTS ||--o{ REPORT_UPVOTES : receives
     REPORTS ||--o{ REPORT_COMMENTS : contains
+
+    CREDENTIALS ||--o{ ACTIVITY_HISTORY : performs
+    CREDENTIALS ||--o{ NOTIFICATIONS : receives
+    CREDENTIALS ||--o{ REPORT_COMMENTS : writes
 ```
 
 ## ERD dbDiagram
 ```dbml
+Enum credential_role {
+  citizen
+  officer
+  admin
+}
+
+Enum officer_division {
+  lead
+  member
+}
+
+Enum report_status {
+  submitted
+  received
+  in_review
+  assigned
+  awaiting_your_info
+  resolved
+  closed
+}
+
+Table credentials {
+  id int [pk, increment]
+  email varchar(255) [not null, unique]
+  password text [not null]
+  role credential_role [not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
 Table users {
   id int [pk, increment]
+  credential_id int [not null, unique]
   name varchar(100) [not null]
-  email varchar(255) [not null, unique]
-  password_hash text [not null]
   phone varchar(20)
   nik varchar(16) [not null]
   profile_image text
@@ -216,11 +225,11 @@ Table user_settings {
 
 Table officers {
   id int [pk, increment]
+  credential_id int [not null, unique]
   agency_id int [not null]
   name varchar(100) [not null]
-  email varchar(255) [not null, unique]
-  password_hash text [not null]
-  badge_id varchar(50) [unique]
+  badge_number varchar(50) [unique]
+  division officer_division [not null]
   status boolean [not null]
   created_at timestamp
   updated_at timestamp
@@ -228,9 +237,8 @@ Table officers {
 
 Table admins {
   id int [pk, increment]
+  credential_id int [not null, unique]
   name varchar(100) [not null]
-  email varchar(255) [not null, unique]
-  password_hash text [not null]
   created_at timestamp
   updated_at timestamp
 }
@@ -248,20 +256,11 @@ Table agencies {
 
 Table categories {
   id int [pk, increment]
+  agency_id int [not null]
   name varchar(100) [not null]
   description text
   created_at timestamp
   updated_at timestamp
-}
-
-Table agency_categories {
-  id int [pk, increment]
-  agency_id int [not null]
-  category_id int [not null]
-
-  indexes {
-    (agency_id, category_id) [unique]
-  }
 }
 
 Table reports {
@@ -276,14 +275,11 @@ Table reports {
   district varchar(100)
   place varchar(255)
   address text [not null]
-  coordinates varchar(100)
+  coordinates point
   anonymous boolean [not null, default: false]
-  reporter_name varchar(100) [not null]
-  reporter_email varchar(255) [not null]
-  reporter_phone varchar(20)
   notification_email boolean [not null, default: false]
   notification_sms boolean [not null, default: false]
-  status varchar(50) [not null]
+  status report_status [not null]
   priority varchar(50) [not null]
   sla_hours int
   due_at timestamp
@@ -302,39 +298,18 @@ Table report_attachments {
   uploaded_at timestamp
 }
 
-Table report_assignments {
-  id int [pk, increment]
-  report_id int [not null]
-  officer_id int [not null]
-  assigned_at timestamp
-  ended_at timestamp
-  notes text
-}
-
 Table activity_history {
   id int [pk, increment]
   report_id int [not null]
-  actor_type varchar(50) [not null]
   actor_id int
-  status varchar(50)
+  status_before report_status
+  status_after report_status [not null]
   note text
-  created_at timestamp
-}
-
-Table report_escalations {
-  id int [pk, increment]
-  report_id int [not null]
-  actor_type varchar(50) [not null]
-  actor_id int
-  reason varchar(255) [not null]
-  description text
-  status varchar(50) [not null]
   created_at timestamp
 }
 
 Table notifications {
   id int [pk, increment]
-  recipient_type varchar(50) [not null]
   recipient_id int [not null]
   report_id int
   type varchar(100) [not null]
@@ -356,18 +331,20 @@ Table report_upvotes {
 Table report_comments {
   id int [pk, increment]
   report_id int [not null]
-  author_type varchar(50) [not null]
-  author_id int
+  author_id int [not null]
   comment text [not null]
   created_at timestamp
 }
+
+Ref: users.credential_id - credentials.id
+Ref: officers.credential_id - credentials.id
+Ref: admins.credential_id - credentials.id
 
 Ref: user_settings.user_id - users.id
 
 Ref: officers.agency_id > agencies.id
 
-Ref: agency_categories.agency_id > agencies.id
-Ref: agency_categories.category_id > categories.id
+Ref: categories.agency_id > agencies.id
 
 Ref: reports.user_id > users.id
 Ref: reports.category_id > categories.id
@@ -376,17 +353,15 @@ Ref: reports.officer_id > officers.id
 
 Ref: report_attachments.report_id > reports.id
 
-Ref: report_assignments.report_id > reports.id
-Ref: report_assignments.officer_id > officers.id
-
 Ref: activity_history.report_id > reports.id
+Ref: activity_history.actor_id > credentials.id
 
-Ref: report_escalations.report_id > reports.id
-
+Ref: notifications.recipient_id > credentials.id
 Ref: notifications.report_id > reports.id
 
 Ref: report_upvotes.report_id > reports.id
 Ref: report_upvotes.user_id > users.id
 
 Ref: report_comments.report_id > reports.id
+Ref: report_comments.author_id > credentials.id
 ```

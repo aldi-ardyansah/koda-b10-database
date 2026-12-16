@@ -82,7 +82,6 @@ erDiagram
         varchar reporter_phone
         boolean notification_email
         boolean notification_sms
-        boolean declaration
         varchar status
         varchar priority
         int sla_hours
@@ -263,7 +262,6 @@ Table reports {
   reporter_phone varchar(20)
   notification_email boolean [default: false]
   notification_sms boolean [default: false]
-  declaration boolean [not null]
   status varchar(50) [not null]
   priority varchar(30)
   officer_id int

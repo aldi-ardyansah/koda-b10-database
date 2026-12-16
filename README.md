@@ -191,7 +191,7 @@ erDiagram
 ```
 
 ## ERD dbDiagram
-```
+```dbml
 Table users {
   id int [pk, increment]
   name varchar(100) [not null]

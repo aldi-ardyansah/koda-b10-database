@@ -17,6 +17,16 @@ erDiagram
         timestamp updated_at
     }
 
+    USER_SETTINGS {
+        int id PK
+        int user_id FK, UK
+        boolean email_status_transitions
+        boolean urgent_sms_alerts
+        boolean weekly_ward_resolution_digest
+        timestamp created_at
+        timestamp updated_at
+    }
+
     OFFICERS {
         int id PK
         int agency_id FK
@@ -157,9 +167,9 @@ erDiagram
         timestamp created_at
     }
 
+    USERS ||--o| USER_SETTINGS : configures
     USERS ||--o{ REPORTS : submits
     USERS ||--o{ REPORT_UPVOTES : gives
-    USERS ||--o{ NOTIFICATIONS : receives
 
     AGENCIES ||--o{ OFFICERS : employs
     AGENCIES ||--o{ REPORTS : handles
@@ -190,6 +200,16 @@ Table users {
   phone varchar(20)
   nik varchar(16) [not null]
   profile_image text
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table user_settings {
+  id int [pk, increment]
+  user_id int [not null, unique]
+  email_status_transitions boolean [not null, default: true]
+  urgent_sms_alerts boolean [not null, default: false]
+  weekly_ward_resolution_digest boolean [not null, default: false]
   created_at timestamp
   updated_at timestamp
 }
@@ -341,6 +361,8 @@ Table report_comments {
   comment text [not null]
   created_at timestamp
 }
+
+Ref: user_settings.user_id - users.id
 
 Ref: officers.agency_id > agencies.id
 

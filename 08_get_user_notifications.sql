@@ -1,7 +1,5 @@
-SELECT n.id, n.title, n.message, n.type, n.read_at, n.created_at,
-       r.tracking_code, r.title AS report_title
-FROM notifications n
-LEFT JOIN reports r ON r.id = n.report_id
-WHERE n.user_id = user_id
-ORDER BY n.created_at DESC
-LIMIT limit OFFSET offset;
+-- $1 credentials.id, $2 limit, $3 offset.
+SELECT n.id,n.type,n.is_read,n.created_at,n.report_id,r.reference,r.title,
+       r.status report_status
+FROM notifications n LEFT JOIN reports r ON r.id=n.report_id
+WHERE n.recipient_id=$1 ORDER BY n.created_at DESC LIMIT $2 OFFSET $3;

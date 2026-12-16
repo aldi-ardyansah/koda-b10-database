@@ -1,19 +1,14 @@
-SELECT r.id, r.tracking_code, r.title, r.status, r.priority, r.address,
-       r.district, r.city, r.created_at, r.updated_at,
-       c.name AS category_name, a.name AS agency_name,
-       COUNT(DISTINCT v.id) AS vote_count
-FROM reports r
-JOIN report_categories c ON c.id = r.category_id
-LEFT JOIN agencies a ON a.id = r.agency_id
-LEFT JOIN report_votes v ON v.report_id = r.id
-WHERE (search IS NULL OR r.tracking_code ILIKE '%' || search || '%'
-       OR r.title ILIKE '%' || search || '%'
-       OR r.description ILIKE '%' || search || '%'
-       OR r.address ILIKE '%' || search || '%'
-       OR r.district ILIKE '%' || search || '%')
-  AND (status IS NULL OR r.status = status)
-  AND (category_id IS NULL OR r.category_id = category_id)
-  AND (agency_id IS NULL OR r.agency_id = agency_id)
-GROUP BY r.id, c.name, a.name
-ORDER BY r.created_at DESC
-LIMIT limit OFFSET offset;
+-- $1 search, $2 category_id, $3 agency_id, $4 report_status,
+-- $5 district, $6 limit, $7 offset. Nullable filters may be NULL.
+SELECT r.id,r.reference,r.title,r.description,r.district,r.place,r.coordinates,
+       r.status,r.priority,r.created_at,c.name category_name,a.name agency_name
+FROM reports r JOIN categories c ON c.id=r.category_id
+JOIN agencies a ON a.id=COALESCE(r.agency_id,c.agency_id)
+WHERE (NULLIF($1,'') IS NULL OR r.title ILIKE '%'||$1||'%' OR
+       r.description ILIKE '%'||$1||'%' OR r.reference ILIKE '%'||$1||'%' OR
+       r.district ILIKE '%'||$1||'%' OR r.place ILIKE '%'||$1||'%')
+  AND ($2::int IS NULL OR r.category_id=$2)
+  AND ($3::int IS NULL OR COALESCE(r.agency_id,c.agency_id)=$3)
+  AND ($4::report_status IS NULL OR r.status=$4)
+  AND (NULLIF($5,'') IS NULL OR r.district ILIKE '%'||$5||'%')
+ORDER BY r.created_at DESC LIMIT $6 OFFSET $7;

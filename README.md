@@ -143,7 +143,7 @@ erDiagram
         timestamp created_at
     }
 
-    REPORT_VOTES {
+    REPORT_UPVOTES {
         int id PK
         int report_id FK
         int user_id FK
@@ -325,7 +325,7 @@ Table notifications {
   created_at timestamp
 }
 
-Table report_votes {
+Table report_upvotes {
   id int [pk, increment]
   report_id bigint [not null]
   user_id int [not null]

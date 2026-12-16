@@ -159,7 +159,7 @@ erDiagram
     }
 
     USERS ||--o{ REPORTS : creates
-    USERS ||--o{ REPORT_VOTES : casts
+    USERS ||--o{ REPORT_UPVOTES : casts
     USERS ||--o{ NOTIFICATIONS : receives
 
     AGENCIES ||--o{ OFFICERS : employs
@@ -177,7 +177,7 @@ erDiagram
     REPORTS ||--o{ ACTIVITY_HISTORY : records
     REPORTS ||--o{ REPORT_ESCALATIONS : has
     REPORTS ||--o{ NOTIFICATIONS : generates
-    REPORTS ||--o{ REPORT_VOTES : receives
+    REPORTS ||--o{ REPORT_UPVOTES : receives
     REPORTS ||--o{ REPORT_COMMENTS : contains
 ```
 
@@ -365,8 +365,8 @@ Ref: report_escalations.report_id > reports.id
 
 Ref: notifications.report_id > reports.id
 
-Ref: report_votes.report_id > reports.id
-Ref: report_votes.user_id > users.id
+Ref: report_upvotes.report_id > reports.id
+Ref: report_upvotes.user_id > users.id
 
 Ref: report_comments.report_id > reports.id
 ```

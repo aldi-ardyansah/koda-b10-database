@@ -8,4 +8,4 @@ LEFT JOIN agencies a ON a.id = r.agency_id
 LEFT JOIN report_votes v ON v.report_id = r.id
 GROUP BY r.id, c.name, a.name
 ORDER BY r.created_at DESC
-LIMIT :limit;
+LIMIT limit;

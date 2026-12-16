@@ -7,7 +7,7 @@ JOIN report_categories c ON c.id = r.category_id
 LEFT JOIN agencies a ON a.id = r.agency_id
 LEFT JOIN report_votes v ON v.report_id = r.id
 WHERE r.status = 'Assigned'
-  AND r.assigned_officer_id = :officer_id
+  AND r.assigned_officer_id = officer_id
 GROUP BY r.id, c.name, a.name
 ORDER BY r.due_at ASC NULLS LAST, r.updated_at DESC
-LIMIT :limit OFFSET :offset;
+LIMIT limit OFFSET offset;

@@ -3,7 +3,6 @@
 Database project untuk aplikasi WargaReport menggunakan PostgreSQL.
 
 ## ERD Mermaid
-
 ```mermaid
 erDiagram
     USERS {
